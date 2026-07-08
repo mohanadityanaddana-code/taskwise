@@ -22,9 +22,10 @@ async function request(path, options = {}) {
   return data;
 }
 
-export function fetchTasks(priority = null) {
+export function fetchTasks(priority = null, sort = null) {
   const params = new URLSearchParams();
   if (priority) params.set("priority", priority);
+  if (sort) params.set("sort", sort);
   const qs = params.toString();
   return request(`/tasks${qs ? `?${qs}` : ""}`);
 }
