@@ -10,13 +10,20 @@ class TaskStorage:
         self._next_id = 1
 
     def create_task(self, title: str) -> dict[str, Any]:
-        raise NotImplementedError
+        task = {
+            "id": self._next_id,
+            "title": title,
+            "completed": False,
+        }
+        self._tasks[self._next_id] = task
+        self._next_id += 1
+        return task
 
     def list_tasks(self) -> list[dict[str, Any]]:
-        raise NotImplementedError
+        return list(self._tasks.values())
 
     def get_task(self, task_id: int) -> dict[str, Any] | None:
-        raise NotImplementedError
+        return self._tasks.get(task_id)
 
     def update_task(
         self,
@@ -25,11 +32,20 @@ class TaskStorage:
         title: str | None = None,
         completed: bool | None = None,
     ) -> dict[str, Any] | None:
-        raise NotImplementedError
+        task = self._tasks.get(task_id)
+        if task is None:
+            return None
+        if title is not None:
+            task["title"] = title
+        if completed is not None:
+            task["completed"] = completed
+        return task
 
     def delete_task(self, task_id: int) -> bool:
-        raise NotImplementedError
+        if task_id in self._tasks:
+            del self._tasks[task_id]
+            return True
+        return False
 
 
 storage = TaskStorage()
-
