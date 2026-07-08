@@ -1,4 +1,6 @@
-from fastapi import FastAPI, HTTPException, status
+from typing import Literal
+
+from fastapi import FastAPI, HTTPException, Query, status
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, field_validator
 
@@ -15,12 +17,18 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# --- Priority type ---
+
+PriorityType = Literal["low", "medium", "high"]
+VALID_PRIORITIES = {"low", "medium", "high"}
+
 
 # --- Pydantic models ---
 
 
 class TaskCreate(BaseModel):
     title: str
+    priority: PriorityType = "medium"
 
     @field_validator("title")
     @classmethod
@@ -33,6 +41,7 @@ class TaskCreate(BaseModel):
 class TaskUpdate(BaseModel):
     title: str | None = None
     completed: bool | None = None
+    priority: PriorityType | None = None
 
     @field_validator("title")
     @classmethod
@@ -46,6 +55,7 @@ class TaskResponse(BaseModel):
     id: int
     title: str
     completed: bool
+    priority: str
 
 
 # --- Endpoints ---
@@ -58,13 +68,16 @@ def health() -> dict[str, str]:
 
 @app.post("/tasks", response_model=TaskResponse, status_code=status.HTTP_201_CREATED)
 def create_task(body: TaskCreate):
-    task = storage.create_task(body.title)
+    task = storage.create_task(body.title, priority=body.priority)
     return task
 
 
 @app.get("/tasks", response_model=list[TaskResponse])
-def list_tasks():
-    return storage.list_tasks()
+def list_tasks(
+    priority: PriorityType | None = Query(default=None),
+    sort: Literal["priority"] | None = Query(default=None),
+):
+    return storage.list_tasks(priority=priority, sort=sort)
 
 
 @app.patch("/tasks/{task_id}", response_model=TaskResponse)
@@ -73,6 +86,7 @@ def update_task(task_id: int, body: TaskUpdate):
         task_id,
         title=body.title,
         completed=body.completed,
+        priority=body.priority,
     )
     if task is None:
         raise HTTPException(

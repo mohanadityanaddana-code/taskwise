@@ -17,7 +17,7 @@
 
 .app-header {
   text-align: center;
-  margin-bottom: 2rem;
+  margin-bottom: 1.5rem;
 }
 
 .app-header h1 {
@@ -30,6 +30,49 @@
 .subtitle {
   color: #6b7280;
   font-size: 0.95rem;
+}
+
+/* ---- Status Bar ---- */
+
+.status-bar {
+  display: flex;
+  justify-content: center;
+  gap: 2rem;
+  background: #fff;
+  border: 1px solid #f0f0f5;
+  border-radius: 14px;
+  padding: 0.85rem 1.5rem;
+  margin-bottom: 1.25rem;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+.stat-value {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+
+.stat-completed {
+  color: #10b981;
+}
+
+.stat-remaining {
+  color: #6366f1;
+}
+
+.stat-label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #9ca3af;
+  font-weight: 600;
 }
 
 /* ---- Error Banner ---- */
@@ -55,6 +98,25 @@
   cursor: pointer;
   font-size: 1rem;
   padding: 0.25rem;
+}
+
+/* ---- Filter Bar ---- */
+
+.filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.filter-label {
+  font-size: 0.85rem;
+  color: #6b7280;
+  font-weight: 600;
+}
+
+.filter-select {
+  flex: 1;
 }
 
 /* ---- Add Form ---- */
@@ -85,6 +147,31 @@
   background: #f9fafb;
 }
 
+/* ---- Priority Select ---- */
+
+.priority-select {
+  padding: 0.6rem 0.75rem;
+  border: 2px solid #e5e7eb;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  font-family: "Inter", sans-serif;
+  background: #fff;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.priority-select:focus {
+  border-color: #6366f1;
+}
+
+.priority-inline {
+  padding: 0.4rem 0.5rem;
+  font-size: 0.8rem;
+  border-radius: 8px;
+  border-width: 1px;
+}
+
 /* ---- Buttons ---- */
 
 .btn {
@@ -110,6 +197,7 @@
 .btn-primary {
   background: linear-gradient(135deg, #6366f1, #8b5cf6);
   color: #fff;
+  white-space: nowrap;
 }
 
 .btn-primary:hover:not(:disabled) {
@@ -210,6 +298,13 @@
 .task-item.completed .task-title {
   text-decoration: line-through;
   color: #9ca3af;
+}
+
+.task-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
 }
 
 /* ---- Animations ---- */

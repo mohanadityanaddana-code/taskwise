@@ -22,14 +22,17 @@ async function request(path, options = {}) {
   return data;
 }
 
-export function fetchTasks() {
-  return request("/tasks");
+export function fetchTasks(priority = null) {
+  const params = new URLSearchParams();
+  if (priority) params.set("priority", priority);
+  const qs = params.toString();
+  return request(`/tasks${qs ? `?${qs}` : ""}`);
 }
 
-export function createTask(title) {
+export function createTask(title, priority = "medium") {
   return request("/tasks", {
     method: "POST",
-    body: JSON.stringify({ title }),
+    body: JSON.stringify({ title, priority }),
   });
 }
 

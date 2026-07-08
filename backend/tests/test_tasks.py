@@ -1,7 +1,7 @@
 import pytest
 
 
-# ---- Unit Tests ----
+# ---- PR1 Unit Tests ----
 
 
 class TestCreateTask:
@@ -136,7 +136,7 @@ class TestDeleteTask:
         assert response.status_code == 404
 
 
-# ---- Integration Test ----
+# ---- PR1 Integration Test ----
 
 
 class TestTaskLifecycle:
@@ -187,3 +187,175 @@ class TestTaskLifecycle:
         # 7. Deleting again should return 404
         delete_again = client.delete(f"/tasks/{task_id}")
         assert delete_again.status_code == 404
+
+
+# ---- PR2 Priority Tests ----
+
+
+class TestPriorityCreate:
+    """Tests for priority on POST /tasks."""
+
+    @pytest.mark.pr2
+    def test_create_task_without_priority_defaults_to_medium(self, client):
+        resp = client.post("/tasks", json={"title": "No priority"})
+        assert resp.status_code == 201
+        assert resp.json()["priority"] == "medium"
+
+    @pytest.mark.pr2
+    def test_create_task_with_low_priority(self, client):
+        resp = client.post(
+            "/tasks", json={"title": "Low task", "priority": "low"}
+        )
+        assert resp.status_code == 201
+        assert resp.json()["priority"] == "low"
+
+    @pytest.mark.pr2
+    def test_create_task_with_medium_priority(self, client):
+        resp = client.post(
+            "/tasks", json={"title": "Med task", "priority": "medium"}
+        )
+        assert resp.status_code == 201
+        assert resp.json()["priority"] == "medium"
+
+    @pytest.mark.pr2
+    def test_create_task_with_high_priority(self, client):
+        resp = client.post(
+            "/tasks", json={"title": "High task", "priority": "high"}
+        )
+        assert resp.status_code == 201
+        assert resp.json()["priority"] == "high"
+
+    @pytest.mark.pr2
+    def test_create_task_with_invalid_priority_returns_422(self, client):
+        resp = client.post(
+            "/tasks", json={"title": "Bad", "priority": "urgent"}
+        )
+        assert resp.status_code == 422
+
+
+class TestPriorityUpdate:
+    """Tests for priority on PATCH /tasks/{id}."""
+
+    @pytest.mark.pr2
+    def test_patch_updates_priority(self, client):
+        task = client.post("/tasks", json={"title": "Update me"}).json()
+        resp = client.patch(
+            f"/tasks/{task['id']}", json={"priority": "high"}
+        )
+        assert resp.status_code == 200
+        assert resp.json()["priority"] == "high"
+        # Other fields preserved
+        assert resp.json()["title"] == "Update me"
+        assert resp.json()["completed"] is False
+
+    @pytest.mark.pr2
+    def test_patch_invalid_priority_returns_422(self, client):
+        task = client.post("/tasks", json={"title": "Update me"}).json()
+        resp = client.patch(
+            f"/tasks/{task['id']}", json={"priority": "critical"}
+        )
+        assert resp.status_code == 422
+
+
+class TestPriorityFilter:
+    """Tests for GET /tasks?priority=..."""
+
+    @pytest.mark.pr2
+    def test_filter_by_high_priority(self, client):
+        client.post("/tasks", json={"title": "A", "priority": "high"})
+        client.post("/tasks", json={"title": "B", "priority": "low"})
+        client.post("/tasks", json={"title": "C", "priority": "high"})
+
+        resp = client.get("/tasks?priority=high")
+        assert resp.status_code == 200
+        data = resp.json()
+        assert len(data) == 2
+        assert all(t["priority"] == "high" for t in data)
+
+    @pytest.mark.pr2
+    def test_filter_by_low_priority(self, client):
+        client.post("/tasks", json={"title": "A", "priority": "low"})
+        client.post("/tasks", json={"title": "B", "priority": "high"})
+
+        resp = client.get("/tasks?priority=low")
+        data = resp.json()
+        assert len(data) == 1
+        assert data[0]["priority"] == "low"
+
+    @pytest.mark.pr2
+    def test_filter_invalid_priority_returns_422(self, client):
+        resp = client.get("/tasks?priority=urgent")
+        assert resp.status_code == 422
+
+
+class TestPrioritySort:
+    """Tests for GET /tasks?sort=priority."""
+
+    @pytest.mark.pr2
+    def test_sort_by_priority_order(self, client):
+        client.post("/tasks", json={"title": "Low", "priority": "low"})
+        client.post("/tasks", json={"title": "High", "priority": "high"})
+        client.post("/tasks", json={"title": "Med", "priority": "medium"})
+
+        resp = client.get("/tasks?sort=priority")
+        data = resp.json()
+        priorities = [t["priority"] for t in data]
+        assert priorities == ["high", "medium", "low"]
+
+    @pytest.mark.pr2
+    def test_filter_and_sort_together(self, client):
+        client.post("/tasks", json={"title": "H1", "priority": "high"})
+        client.post("/tasks", json={"title": "L1", "priority": "low"})
+        client.post("/tasks", json={"title": "H2", "priority": "high"})
+
+        resp = client.get("/tasks?priority=high&sort=priority")
+        data = resp.json()
+        assert len(data) == 2
+        assert all(t["priority"] == "high" for t in data)
+
+    @pytest.mark.pr2
+    def test_sort_invalid_value_returns_422(self, client):
+        resp = client.get("/tasks?sort=name")
+        assert resp.status_code == 422
+
+
+class TestPriorityRegression:
+    """Regression tests: PR1 behavior still works after adding priority."""
+
+    @pytest.mark.pr2
+    def test_crud_still_works_after_priority(self, client):
+        """Regression: full CRUD lifecycle without specifying priority."""
+        # Create without priority
+        resp = client.post("/tasks", json={"title": "Regression task"})
+        assert resp.status_code == 201
+        task = resp.json()
+        assert task["completed"] is False
+        assert task["priority"] == "medium"  # default
+
+        # Toggle completed
+        resp2 = client.patch(
+            f"/tasks/{task['id']}", json={"completed": True}
+        )
+        assert resp2.json()["completed"] is True
+        assert resp2.json()["priority"] == "medium"  # preserved
+
+        # Toggle back to false (critical regression check)
+        resp3 = client.patch(
+            f"/tasks/{task['id']}", json={"completed": False}
+        )
+        assert resp3.json()["completed"] is False
+
+        # List tasks
+        tasks = client.get("/tasks").json()
+        assert len(tasks) == 1
+
+        # Delete
+        del_resp = client.delete(f"/tasks/{task['id']}")
+        assert del_resp.status_code == 204
+        assert del_resp.content == b""
+
+        # Unknown delete returns 404
+        assert client.delete(f"/tasks/{task['id']}").status_code == 404
+
+        # List is empty
+        assert client.get("/tasks").json() == []
